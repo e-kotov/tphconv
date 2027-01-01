@@ -1,0 +1,60 @@
+---
+title: "Convert Transport Poverty Hub data"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Convert Transport Poverty Hub data}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r}
+#| include: false
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6, fig.height = 6)
+```
+
+The [Transport Poverty Hub Dashboard](https://jeodpp.jrc.ec.europa.eu/eu/vaas/voila/render/mobitrans/transportpoverty/TransportPovertyHub.ipynb) publishes public transport accessibility data as CSV files on a 1 km grid. **tphconv** turns these files into rasters, polygon grids or tables that line up with the GISCO grids and carry their cell IDs.
+
+The package includes one example file for Luxembourg. It contains the number of people reachable within 10 to 20 minutes by public transport.
+
+```{r}
+library(tphconv)
+
+tph_file <- system.file(
+  "extdata",
+  "ver1_0_LU_1km_pt_ppl_within_10-20_min.csv.gz",
+  package = "tphconv"
+)
+```
+
+## Raster
+
+`tph_to_raster()` returns a `SpatRaster`. By default its second layer holds the GISCO cell IDs.
+
+```{r}
+raster_layer <- tph_to_raster(input_file = tph_file)
+raster_layer
+
+terra::plot(raster_layer[[1]], main = "People reachable within 10-20 minutes")
+```
+
+## Polygon grid
+
+`tph_to_vector()` returns one polygon for each grid cell.
+
+```{r}
+vector_grid <- tph_to_vector(input_file = tph_file)
+vector_grid
+```
+
+## Table
+
+`tph_to_table()` creates no geometries, so it is the fastest option. Use it to join the data to other datasets by cell ID.
+
+```{r}
+gisco_table <- tph_to_table(
+  input_file = tph_file,
+  add_centroid_coords = TRUE,
+  add_gisco_corner_coords = TRUE
+)
+head(gisco_table)
+```
